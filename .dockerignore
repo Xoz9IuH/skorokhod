@@ -1,0 +1,8 @@
+node_modules
+app/node_modules
+docs
+*.pdf
+*.docx
+*.png
+*.drawio
+TЗ*.txt

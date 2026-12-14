@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FCE000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>СкороХод Курьер</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23FCE000'/><text x='32' y='44' font-size='32' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23111'>СХ</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ ЛОГИН ============ -->
+<div id="login" class="login">
+  <div class="login-brand">СХ</div>
+  <h1>СкороХод</h1>
+  <p>Курьер · Яндекс Про-режим</p>
+  <form id="login-form">
+    <input id="l-user" value="courier1" placeholder="Логин" autocomplete="username">
+    <input id="l-pass" type="password" value="courier123" placeholder="Пароль" autocomplete="current-password">
+    <div id="l-err" class="login-err" hidden></div>
+    <button class="btn-yellow" type="submit">Войти</button>
+  </form>
+  <div class="login-hint">Демо: courier1–courier3 / courier123</div>
+</div>
+
+<!-- ============ ПРИЛОЖЕНИЕ ============ -->
+<div id="app" hidden>
+  <div id="map"></div>
+
+  <!-- верхняя плашка -->
+  <header class="top-strip" id="top-strip">
+    <button class="online-badge" id="online-badge" aria-label="Статус линии">
+      <span class="online-dot" id="online-dot"></span>
+      <span class="online-text" id="online-text">Офлайн</span>
+    </button>
+    <div class="top-center">
+      <div class="top-earn" id="top-earn">0 ₽</div>
+      <div class="top-sub" id="top-sub">за сегодня</div>
+    </div>
+    <button class="rating-chip" id="rating-chip">★ 4.98</button>
+  </header>
+
+  <!-- кнопка «На линию» -->
+  <div class="line-wrap" id="line-wrap">
+    <button class="btn-line" id="btn-line">На линию</button>
+    <button class="btn-fake-gps" id="btn-fake-gps" title="Задать позицию вручную">📍</button>
+  </div>
+
+  <!-- нижняя шторка -->
+  <div class="sheet" id="sheet">
+    <div class="sheet-grip" id="sheet-grip"><span></span></div>
+    <div class="sheet-content" id="sheet-content"></div>
+  </div>
+
+  <!-- вкладки: Карта / Деньги / Профиль / Поддержка -->
+  <nav class="bottom-nav" id="bottom-nav" hidden>
+    <button class="nav-tab active" data-tab="map">Карта</button>
+    <button class="nav-tab" data-tab="money">Деньги</button>
+    <button class="nav-tab" data-tab="profile">Профиль</button>
+    <button class="nav-tab" data-tab="support">Поддержка</button>
+  </nav>
+</div>
+
+<!-- ============ ОФФЕР ============ -->
+<div id="offer" class="offer-overlay" hidden>
+  <div class="offer-card">
+    <div class="offer-timer"><div class="offer-timer-bar" id="offer-bar"></div></div>
+    <div class="offer-head">
+      <span class="offer-tariff" id="offer-tariff">Экспресс</span>
+      <span class="offer-count" id="offer-count">20</span>
+    </div>
+    <div class="offer-price" id="offer-price">— ₽</div>
+    <div class="offer-route">
+      <div class="offer-line">
+        <span class="dot-a">А</span>
+        <div><b id="offer-pickup">—</b><small id="offer-pickup-meta">—</small></div>
+      </div>
+      <div class="offer-line">
+        <span class="dot-b">Б</span>
+        <div><b id="offer-drop">—</b><small id="offer-drop-meta">—</small></div>
+      </div>
+    </div>
+    <div class="offer-meta" id="offer-meta"></div>
+    <div class="offer-actions">
+      <button class="btn-skip" id="btn-skip">Пропустить</button>
+      <button class="btn-accept" id="btn-accept">Принять</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ЭКРАН ЗАКАЗА ============ -->
+<div id="order-screen" class="order-screen" hidden>
+  <div class="order-top">
+    <button class="order-back" id="order-back">✕</button>
+    <div class="order-stage" id="order-stage">Еду в точку А</div>
+    <button class="order-help" id="order-help">?</button>
+  </div>
+
+  <div class="order-map" id="order-map"></div>
+
+  <div class="order-sheet" id="order-sheet">
+    <div class="order-sheet-grip"><span></span></div>
+    <div class="order-status-line" id="order-status-line">Еду в точку А</div>
+    <div class="order-address" id="order-address">—</div>
+    <div class="order-sub" id="order-sub">—</div>
+    <div class="order-comment" id="order-comment" hidden></div>
+
+    <div class="order-contacts" id="order-contacts"></div>
+
+    <div class="order-info" id="order-info"></div>
+
+    <div class="order-actions" id="order-actions"></div>
+  </div>
+</div>
+
+<!-- ============ ВЫБОР ТРАНСПОРТА ============ -->
+<div id="transport-modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><b>Как вы доставляете?</b><button class="modal-close" id="transport-close">✕</button></div>
+    <div id="transport-body">
+      <p class="transport-hint">От способа передвижения зависят заказы, которые вам предложат.</p>
+      <button class="transport-opt" data-mode="FOOT">
+        <span class="to-ico">🚶</span>
+        <span class="to-main"><b>Пешком</b><small>заказы до 2 км · до 15 кг · коэф. ×1</small></span>
+      </button>
+      <button class="transport-opt" data-mode="BIKE">
+        <span class="to-ico">🚲</span>
+        <span class="to-main"><b>Велосипед</b><small>заказы до 7 км · до 30 кг · 50×50×50 см · коэф. ×2</small></span>
+      </button>
+      <button class="transport-opt" data-mode="AUTO">
+        <span class="to-ico">🚗</span>
+        <span class="to-main"><b>Автомобиль</b><small>заказы до 50 км · до 200 кг · 200×150×100 см · коэф. ×5</small></span>
+      </button>
+      <div id="transport-err" class="login-err" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ МОДАЛКА ============ -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><b id="modal-title"></b><button class="modal-close" id="modal-close">✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ============ ТОСТ ============ -->
+<div id="toast" class="toast" hidden></div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

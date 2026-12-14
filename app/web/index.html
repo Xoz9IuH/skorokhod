@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СкороХод — информационная система курьерской службы</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23FCE000'/><text x='32' y='44' font-size='32' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23111'>СХ</text></svg>">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="login" class="login-screen">
+  <div class="login-card">
+    <div class="brand"><span class="brand-mark">СХ</span><div><h1>СкороХод</h1><p>Единая информационная система курьерской службы</p></div></div>
+    <form id="login-form">
+      <label>Логин<input id="login-user" value="admin" autocomplete="username" required></label>
+      <label>Пароль<input id="login-pass" type="password" value="admin123" autocomplete="current-password" required></label>
+      <div id="login-error" class="error" hidden></div>
+      <button class="btn primary big" type="submit">Войти в систему</button>
+    </form>
+    <div class="demo-hint"><b>Демо:</b> admin/admin123 · operator1/operator123 · dispatcher1/dispatcher123 · client1/client123<br>
+      Курьеру — мобильное приложение <a href="/m/">СкороХод Курьер</a> (courier1/courier123)</div>
+  </div>
+</div>
+
+<div id="shell" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand small"><span class="brand-mark">СХ</span><b>СкороХод</b></div>
+    <nav id="nav"></nav>
+    <div class="sidebar-foot"><a href="/m/" target="_blank">Мобильный клиент курьера ↗</a><span>© 2026, демонстрационная версия</span></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menu-btn" aria-label="Меню">☰</button>
+      <button class="search-trigger" id="cmd-trigger">🔍 Поиск и команды <kbd>Ctrl</kbd>+<kbd>K</kbd></button>
+      <div class="top-actions">
+        <button class="icon-btn" id="notify-btn" title="Уведомления" style="position:relative">🔔<span id="notify-count" hidden></span></button>
+        <button class="icon-btn" id="help-btn" title="Горячие клавиши">?</button>
+        <div class="user-chip"><span id="user-name"></span><small id="user-role"></small></div>
+        <button class="btn ghost" id="logout">Выйти</button>
+      </div>
+    </header>
+    <main id="content" class="content"></main>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden><div class="modal-card"><div class="modal-head"><b id="modal-title"></b><button class="icon-btn" id="modal-close">✕</button></div><div id="modal-body"></div></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

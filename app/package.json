@@ -1,0 +1,16 @@
+{
+  "name": "skorokhod-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ИС курьерской службы «СкороХод» — API, веб-кабинет и мобильный клиент курьера",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "leaflet": "^1.9.4",
+    "pg": "^8.13.1"
+  }
+}

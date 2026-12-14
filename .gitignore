@@ -1,0 +1,28 @@
+# Build artifacts
+node_modules/
+*.log
+__pycache__/
+*.pyc
+
+# Backups and database dumps
+backups/
+*.sql.gz
+*.dump
+
+# Coursework submission folders (documents, video, listings)
+/09.02.07*/
+*.zip
+
+# Teaching materials and third-party files
+/Варианты тем КП.docx
+/09.02.07 Абрашина В.А..docx
+
+# Changelogs that list the server IP
+/ИТОГОВАЯ_ПРОВЕРКА.md
+
+# Generated documentation bundle (contains deploy listings with secrets)
+/docs/diagrams/
+
+# Secrets
+.env
+*.local

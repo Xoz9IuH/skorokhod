@@ -1,0 +1,232 @@
+openapi: 3.0.3
+info:
+  title: СкороХод API
+  version: 1.0.0
+  description: REST API информационной системы курьерской службы. Все операции, меняющие данные, выполняются в транзакции PostgreSQL; проверки прав — на сервере.
+servers:
+  - url: http://localhost:3000/api/v1
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: HMAC-token }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+    LoginRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login: { type: string, example: courier1 }
+        password: { type: string, example: courier123 }
+    OrderRequest:
+      type: object
+      required: [client_id, items]
+      properties:
+        client_id: { type: integer }
+        source: { type: string, example: SITE }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              weight: { type: number }
+              volume: { type: number }
+              value: { type: number }
+              cod: { type: number }
+              urgent: { type: boolean }
+              zone: { type: integer }
+              services: { type: array, items: { type: string } }
+              pickup:
+                type: object
+                properties:
+                  city: { type: string }
+                  street: { type: string }
+                  building: { type: string }
+                  lat: { type: number }
+                  lon: { type: number }
+                  contact_name: { type: string }
+                  contact_phone: { type: string }
+              delivery:
+                type: object
+                properties:
+                  city: { type: string }
+                  street: { type: string }
+                  building: { type: string }
+                  lat: { type: number }
+                  lon: { type: number }
+                  contact_name: { type: string }
+                  contact_phone: { type: string }
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Аутентификация, возврат токена и роли
+      security: []
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: Токен и профиль пользователя }
+        '401': { description: Неверный логин или пароль, $ref: '#/components/schemas/Error' }
+  /auth/me:
+    get: { summary: "Текущий пользователь по токену, responses: { '200': { description: Профиль } }" }
+  /clients:
+    get: { summary: Реестр клиентов (фильтры q, status, client_type; sort, dir, page, size) }
+  /contracts:
+    get: { summary: Реестр договоров }
+  /orders:
+    get: { summary: Реестр заявок }
+    post:
+      summary: Атомарное создание заявки с расчётом и трек-номером
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/OrderRequest' } } } }
+      responses: { '201': { description: Заявка создана }, '409': { description: Бизнес-правило нарушено } }
+  /shipments:
+    get: { summary: Реестр отправлений с SLA-состоянием }
+  /shipments/{tracking_no}:
+    get:
+      summary: Карточка отправления с историей статусов
+      parameters: [{ in: path, name: tracking_no, required: true, schema: { type: string } }]
+  /shipments/{tracking_no}/status:
+    post:
+      summary: Смена статуса с проверкой жизненного цикла и прав
+      parameters: [{ in: path, name: tracking_no, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { status: { type: string }, comment: { type: string } } } } } }
+  /shipments/{tracking_no}/deliver:
+    post:
+      summary: Доставка с POD и приёмом COD в одной транзакции
+      parameters: [{ in: path, name: tracking_no, required: true, schema: { type: string } }]
+  /shipments/{tracking_no}/fail:
+    post: { summary: Недоставка/возврат с обязательной причиной }
+  /tracking/{no}:
+    get:
+      summary: Публичная карточка трекинга для клиента и курьера (ETA, история, координаты)
+      parameters: [{ in: path, name: no, required: true, schema: { type: string } }]
+  /addresses:
+    get: { summary: Адреса клиента (PICKUP/DELIVERY) }
+  /notifications:
+    get: { summary: Уведомления по последним сменам статусов }
+  /offers:
+    get: { summary: Входящие предложения заказов курьеру }
+  /offers/{id}/accept:
+    post: { summary: Принять предложение и добавить заказ в маршрут }
+  /offers/{id}/reject:
+    post: { summary: Отклонить предложение и передать заказ следующему курьеру }
+  /gps/route/{id}:
+    get: { summary: История GPS-точек маршрута }
+  /cod/{id}/settle:
+    post: { summary: Сверить и перечислить COD клиенту }
+  /calc:
+    post: { summary: "Стоимость по зоне, весу и габаритам, тарифу Простой или Экспресс и надбавкам" }
+  /pricing:
+    get: { summary: "Базовая цена, надбавки, праздники и 8 зон Москвы с коэффициентами" }
+    put: { summary: "Изменить базу, надбавки, множитель экспресса, погоду и коэффициенты зон (admin)" }
+  /zones/heatmap:
+    get: { summary: "\"Тепловая карта восьми зон: коэффициент и цвет, чем краснее — тем дороже\"" }
+  /couriers/me:
+    get: { summary: "\"Профиль курьера: рейтинг, баланс, транспорт, лимиты, зоны, активные заказы\"" }
+  /couriers/line:
+    post: { summary: "Выйти на линию с выбором транспорта FOOT, BIKE или AUTO; сразу возвращает оффер" }
+  /couriers/me/earnings:
+    get: { summary: "\"Доход за день: выручка, комиссия, чистый доход, компенсации, заказы\"" }
+  /couriers/me/next-offer:
+    get: { summary: "Предложить курьеру следующий подходящий заказ" }
+  /couriers/stats:
+    get: { summary: "\"База курьеров: поиск по ФИО, табельному номеру и телефону, фильтры transport, status, online\"" }
+  /couriers/{id}:
+    patch: { summary: "Комиссия, рейтинг, статус, документы и способ доставки курьера" }
+  /offers/incoming:
+    get: { summary: "Активный оффер курьеру и остаток времени" }
+  /orders/{no}/arrive:
+    post: { summary: "«На месте» у точки А или Б; у Б — не дальше 100 м, иначе 409" }
+  /orders/{no}/pickup:
+    post: { summary: "Свайп «Забрал» только после «На месте» у точки А" }
+  /orders/{no}/complete:
+    post: { summary: "\"«Заказ доставлен»: только после «На месте» у точки Б и не дальше 100 м\"" }
+  /orders/{no}/cancel:
+    post: { summary: "\"Отмена: клиент до отправки, поддержка после отправки с компенсацией курьеру\"" }
+  /support/threads:
+    get: { summary: "\"Обращения в поддержку: клиент видит свои, поддержка — все\"" }
+    post: { summary: "Новое обращение в поддержку вместо претензии" }
+  /support/threads/{id}:
+    get: { summary: "Переписка обращения и отметка прочитанного" }
+  /support/threads/{id}/messages:
+    post: { summary: "Сообщение в чат поддержки" }
+  /support/threads/{id}/close:
+    post: { summary: "Закрыть обращение" }
+  /dispatch/board:
+    get: { summary: "\"Служебная доска: курьеры, заказы и KPI (admin, dispatcher)\"" }
+  /dispatch/assign:
+    post: { summary: "Назначить курьера вручную (admin, dispatcher)" }
+  /dispatch/kpi:
+    get: { summary: "Выручка за день, среднее время подачи, процент отмен" }
+  /routes:
+    get: { summary: Реестр маршрутов }
+    post: { summary: Создание маршрута (номерация через fn_next_number) }
+  /routes/{id}/stops:
+    get: { summary: Stop-list маршрута }
+    post: { summary: Добавление точки с контролем вместимости ТС }
+  /routes/{id}/start:
+    post: { summary: Старт маршрута, фиксация времени SLA }
+  /couriers:
+    get: { summary: Реестр курьеров }
+  /couriers/live:
+    get: { summary: Живые позиции курьеров и их активные маршруты }
+  /vehicles:
+    get: { summary: Реестр транспортных средств }
+  /gps:
+    post: { summary: Точка GPS курьера с проверкой принадлежности маршрута }
+  /shifts/open:
+    post: { summary: Открытие смены курьера }
+  /shifts/current:
+    get: { summary: Текущая открытая смена }
+  /shifts/{id}/close:
+    post: { summary: Закрытие смены со сверкой COD }
+  /invoices:
+    get: { summary: Реестр счетов клиента }
+  /invoices/{no}/payments:
+    post: { summary: Регистрация платежа по счёту }
+  /cod:
+    get: { summary: Наложенные платежи и расчёты }
+  /claims:
+    get: { summary: Реестр претензий }
+    post: { summary: Подача претензии }
+  /claims/{id}/decide:
+    post: { summary: Решение по претензии и компенсация }
+  /imports/{type}:
+    post:
+      summary: Пакетный импорт CSV/JSON с отчётом об ошибках и полным откатом
+      parameters: [{ in: path, name: type, required: true, schema: { type: string, enum: [ORDERS, GPS, BANK, OTHER] } }]
+  /reports/sla:
+    get: { summary: OTIF и соблюдение SLA }
+  /reports/ar:
+    get: { summary: Дебиторская задолженность по срокам }
+  /reports/couriers:
+    get: { summary: Эффективность курьеров }
+  /reports/claims:
+    get: { summary: Качество доставки и претензии }
+  /reports/active:
+    get: { summary: Отправления в работе с признаком риска SLA }
+  /settings:
+    get: { summary: Настройки пользователя }
+    put: { summary: Сохранение настроек (тема, язык, формат, размер страницы) }
+  /tracking/{no}:
+    get:
+      summary: "Живой трекинг: статус, курьер, GPS, ETA, адрес и история"
+      parameters: [{ in: path, name: no, required: true, schema: { type: string } }]
+  /offers:
+    get: { summary: Входящие предложения заказов для курьера }
+  /offers/{id}/accept:
+    post: { summary: "Принять заказ: создаётся маршрут с забором и доставкой" }
+  /offers/{id}/reject:
+    post: { summary: Отклонить заказ и предложить следующему курьеру }
+  /couriers/live:
+    get: { summary: Позиции курьеров и активные маршруты для диспетчера }
+  /notifications:
+    get: { summary: Последние изменения статусов для текущего пользователя }
+  /addresses:
+    get: { summary: Адреса клиента (изоляция по клиенту) }
+  /users:
+    get: { summary: Пользователи и роли (только администратор) }
+  /audit:
+    get: { summary: Журнал аудита и запрещённых вызовов (только администратор) }

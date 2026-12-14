@@ -1,0 +1,7 @@
+[Unit]
+Description=Update DuckDNS record for skorokhod2026
+
+[Service]
+Type=oneshot
+EnvironmentFile=/var/www/site/skorokhod/deploy/.env
+ExecStart=/bin/bash /var/www/site/skorokhod/deploy/duckdns_update.sh

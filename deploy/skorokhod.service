@@ -1,0 +1,12 @@
+[Unit]
+Description=Skorokhod supervisor (PostgreSQL + API)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /var/www/site/skorokhod/deploy/supervise.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

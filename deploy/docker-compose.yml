@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:18
+    container_name: skorokhod_db
+    restart: always
+    environment:
+      POSTGRES_DB: skorokhod
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PGPASSWORD:-postgres}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d skorokhod"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db-init:
+    image: postgres:18
+    container_name: skorokhod_db_init
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${PGPASSWORD:-postgres}
+    volumes:
+      - ../db:/db:ro
+      - ./init-db.sh:/init-db.sh:ro
+    entrypoint: ["bash", "/init-db.sh"]
+    restart: "no"
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: skorokhod_app
+    restart: always
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: skorokhod
+      PGUSER: postgres
+      PGPASSWORD: ${PGPASSWORD:-postgres}
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-change-me-on-production}
+      NODE_ENV: production
+    expose:
+      - "3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: skorokhod_nginx
+    restart: always
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-logs:/var/log/nginx
+
+volumes:
+  db_data:
